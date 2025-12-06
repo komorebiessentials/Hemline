@@ -4,6 +4,10 @@ struct SettingsView: View {
     @ObservedObject var user = HemlineUser.shared
     @Environment(\.presentationMode) var presentationMode
     
+    @State private var initialSex: UserSex = .female
+    @State private var initialHairType: HairType = .wavy
+    @State private var initialAge: Int = 25
+    
     var body: some View {
         NavigationView {
             ZStack {
@@ -15,93 +19,180 @@ struct SettingsView: View {
                 )
                 .ignoresSafeArea()
                 
-                Form {
-                    // Section 1: My Style
-                    Section(header: Text("My Style")) {
-                        Picker("Identity", selection: $user.sex) {
-                            ForEach(UserSex.allCases, id: \.self) { sex in
-                                Text(sex.rawValue).tag(sex)
+                ScrollView {
+                    VStack(spacing: 20) {
+                        // Combined Settings Section
+                        VStack(spacing: 0) {
+                            // Identity
+                            CompactSettingRow(title: "Identity", selection: $user.sex)
+                            Divider()
+                            
+                            // Age
+                            HStack {
+                                Text("Age")
+                                    .font(.body)
+                                    .foregroundColor(.primary)
+                                
+                                Spacer()
+                                
+                                Stepper("", value: $user.age, in: 13...100)
+                                    .labelsHidden()
+                                
+                                Text("\(user.age)")
+                                    .foregroundColor(.secondary)
+                                    .frame(minWidth: 30)
+                                    .padding(.vertical, 5)
+                                    .padding(.horizontal, 10)
+                                    .background(Color.black.opacity(0.05))
+                                    .cornerRadius(8)
                             }
+                            .padding()
+                            Divider()
+                            
+                            // Hair Struggle
+                            CompactSettingRow(title: "Hair Struggle", selection: $user.hairType)
+                            Divider()
+                            
+                            // Frequency
+                            CompactSettingRow(title: "Frequency", selection: $user.notificationFrequency)
+                            Divider()
+                            
+                            // First Alert
+                            HStack {
+                                Text("First Alert")
+                                    .font(.body)
+                                    .foregroundColor(.primary)
+                                Spacer()
+                                DatePicker("", selection: Binding(
+                                    get: {
+                                        let date = Calendar.current.startOfDay(for: Date())
+                                        return date.addingTimeInterval(user.notificationStartTime)
+                                    },
+                                    set: { newDate in
+                                        let components = Calendar.current.dateComponents([.hour, .minute], from: newDate)
+                                        let seconds = (Double(components.hour ?? 0) * 3600) + (Double(components.minute ?? 0) * 60)
+                                        user.notificationStartTime = seconds
+                                    }
+                                ), displayedComponents: .hourAndMinute)
+                                .labelsHidden()
+                            }
+                            .padding()
+                            
+                            Divider()
+                            
+                            // Temperature Unit
+                            CompactSettingRow(title: "Temperature", selection: $user.unit)
                         }
+                        .background(.ultraThinMaterial)
+                        .cornerRadius(15)
+                        .padding(.horizontal)
                         
-                        Picker("Hair Struggle", selection: $user.hairType) {
-                            ForEach(HairType.allCases, id: \.self) { type in
-                                Text(type.rawValue).tag(type)
+                        // About Section
+                        VStack(spacing: 0) {
+                            Link(destination: URL(string: "https://komorebiessentials.github.io/Hemline_Terms/privacy.html")!) {
+                                HStack {
+                                    Text("Privacy Policy")
+                                        .foregroundColor(.primary)
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                                .padding()
                             }
-                        }
-                    }
-                    .listRowBackground(Color.white.opacity(0.5))
-                    
-                    // Section 2: Notifications
-                    Section(header: Text("Notifications")) {
-                        Picker("Frequency", selection: $user.notificationFrequency) {
-                            ForEach(NotificationFrequency.allCases, id: \.self) { freq in
-                                Text(freq.rawValue).tag(freq)
+                            Divider()
+                            Link(destination: URL(string: "https://komorebiessentials.github.io/Hemline_Terms/terms.html")!) {
+                                HStack {
+                                    Text("Terms of Service")
+                                        .foregroundColor(.primary)
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                                .padding()
                             }
+                            Divider()
+                            HStack {
+                                Text("Version")
+                                Spacer()
+                                Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
+                                    .foregroundColor(.secondary)
+                            }
+                            .padding()
                         }
+                        .background(.ultraThinMaterial)
+                        .cornerRadius(15)
+                        .padding(.horizontal)
                         
-                        DatePicker("First Alert", selection: Binding(
-                            get: {
-                                let date = Calendar.current.startOfDay(for: Date())
-                                return date.addingTimeInterval(user.notificationStartTime)
-                            },
-                            set: { newDate in
-                                let components = Calendar.current.dateComponents([.hour, .minute], from: newDate)
-                                let seconds = (Double(components.hour ?? 0) * 3600) + (Double(components.minute ?? 0) * 60)
-                                user.notificationStartTime = seconds
-                            }
-                        ), displayedComponents: .hourAndMinute)
+
                     }
-                    .listRowBackground(Color.white.opacity(0.5))
-                    
-                    // Section 3: Preferences
-                    Section(header: Text("Preferences")) {
-                        Picker("Temperature Unit", selection: $user.unit) {
-                            ForEach(TemperatureUnit.allCases, id: \.self) { unit in
-                                Text(unit.rawValue).tag(unit)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                    }
-                    .listRowBackground(Color.white.opacity(0.5))
-                    
-                    // Section 3: About
-                    Section(header: Text("About")) {
-                        Link("Privacy Policy", destination: URL(string: "https://www.hemlineapp.com/privacy")!)
-                        Link("Terms of Service", destination: URL(string: "https://www.hemlineapp.com/terms")!)
-                        
-                        HStack {
-                            Text("Version")
-                            Spacer()
-                            Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    .listRowBackground(Color.white.opacity(0.5))
-                    
-                    // Section 4: Reset (Dev only, maybe?)
-                    Section {
-                        Button("Reset Onboarding (Dev)") {
-                            presentationMode.wrappedValue.dismiss()
-                            user.hasCompletedOnboarding = false
-                        }
-                        .foregroundColor(.red)
-                    }
-                    .listRowBackground(Color.white.opacity(0.5))
+                    .padding(.vertical)
                 }
-                .scrollContentBackground(.hidden)
             }
             .navigationTitle("Settings")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
+                        // Check if sensitive settings changed
+                        if user.sex != initialSex || user.hairType != initialHairType || user.age != initialAge {
+                            Task { await HemlineBrain.shared.refreshData(forceAdvice: true) }
+                        }
                         presentationMode.wrappedValue.dismiss()
                     }
                     .foregroundColor(.primary)
                 }
             }
             .toolbarBackground(.hidden, for: .navigationBar)
+            .onAppear {
+                initialSex = user.sex
+                initialHairType = user.hairType
+                initialAge = user.age
+            }
         }
+    }
+}
+
+struct CompactSettingRow<T: Hashable & RawRepresentable & CaseIterable>: View where T.RawValue == String {
+    let title: String
+    @Binding var selection: T
+    
+    var body: some View {
+        HStack {
+            Text(title)
+                .font(.body)
+                .foregroundColor(.primary)
+            
+            Spacer()
+            
+            Menu {
+                ForEach(Array(T.allCases), id: \.self) { option in
+                    Button(action: {
+                        selection = option
+                    }) {
+                        HStack {
+                            Text(option.rawValue)
+                            if option == selection {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    Text(selection.rawValue)
+                        .foregroundColor(.secondary)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                .padding(.vertical, 5)
+                .padding(.horizontal, 10)
+                .background(Color.black.opacity(0.05))
+                .cornerRadius(8)
+            }
+        }
+        .padding()
     }
 }
 

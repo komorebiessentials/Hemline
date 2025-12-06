@@ -5,19 +5,21 @@ struct WeatherResponse: Codable {
     let lat: Double
     let lon: Double
     let timezone: String
-    let current: CurrentWeather
-    let hourly: [HourlyWeather]
-    let daily: [DailyWeather]
+    var current: CurrentWeather
+    var hourly: [HourlyWeather]
+    var daily: [DailyWeather]
 }
 
 // MARK: - Current Weather
 struct CurrentWeather: Codable {
     let dt: TimeInterval
-    let temp: Double
-    let feels_like: Double
+    var temp: Double
+    var feels_like: Double
     let humidity: Int
     let uvi: Double
     let wind_speed: Double
+    let sunrise: TimeInterval?
+    let sunset: TimeInterval?
     let weather: [WeatherCondition]
 }
 
@@ -25,7 +27,8 @@ struct CurrentWeather: Codable {
 struct HourlyWeather: Codable, Identifiable {
     var id: TimeInterval { dt }
     let dt: TimeInterval
-    let temp: Double
+    var temp: Double
+    var feels_like: Double
     let humidity: Int
     let wind_speed: Double
     let pop: Double // Probability of precipitation
@@ -36,7 +39,7 @@ struct HourlyWeather: Codable, Identifiable {
 struct DailyWeather: Codable, Identifiable {
     var id: TimeInterval { dt }
     let dt: TimeInterval
-    let temp: DailyTemp
+    var temp: DailyTemp
     let humidity: Int
     let wind_speed: Double
     let weather: [WeatherCondition]
@@ -44,12 +47,12 @@ struct DailyWeather: Codable, Identifiable {
 }
 
 struct DailyTemp: Codable {
-    let day: Double
-    let min: Double
-    let max: Double
-    let night: Double
-    let eve: Double
-    let morn: Double
+    var day: Double
+    var min: Double
+    var max: Double
+    var night: Double
+    var eve: Double
+    var morn: Double
 }
 
 // MARK: - Weather Condition

@@ -6,24 +6,31 @@ struct LoadingView: View {
     let timer = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
     
     let roasts = [
-        "Checking if your hair will survive...",
-        "Asking the clouds to behave...",
-        "Judging your outfit choice...",
-        "Calculating frizz probability...",
+        "Judging your outfit...",
         "Consulting the fashion gods...",
-        "Scanning for humidity crimes..."
+        "Calculating frizz factor...",
+        "Analyzing humidity levels...",
+        "Reviewing your life choices...",
+        "Checking with Vogue...",
+        "Summoning the glam squad..."
     ]
     
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            // Consistent Background
+            LinearGradient(
+                colors: [Color.orange.opacity(0.3), Color.blue.opacity(0.3)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea()
             
             VStack(spacing: 20) {
                 Spacer()
                 
                 Text(roasts[currentTextIndex])
                     .font(.custom("PlayfairDisplay-Bold", size: 24))
-                    .foregroundColor(.white)
+                    .foregroundColor(.primary)
                     .multilineTextAlignment(.center)
                     .padding()
                     .id("loadingText-\(currentTextIndex)") // Force transition
@@ -32,7 +39,7 @@ struct LoadingView: View {
                 Spacer()
                 
                 ProgressView()
-                    .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                    .progressViewStyle(CircularProgressViewStyle(tint: .primary))
                     .scaleEffect(1.2)
                     .padding(.bottom, 50)
             }

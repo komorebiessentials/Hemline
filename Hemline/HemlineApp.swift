@@ -36,7 +36,7 @@ struct HemlineApp: App {
         do {
             try BGTaskScheduler.shared.submit(request)
         } catch {
-            print("Could not schedule app refresh: \(error)")
+            // print("Could not schedule app refresh: \(error)")
         }
     }
     

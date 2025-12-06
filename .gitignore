@@ -41,3 +41,4 @@ playground.xcworkspace
 ## Hemline Specific
 # API Keys and Secrets
 Secrets.swift
+*.storekit

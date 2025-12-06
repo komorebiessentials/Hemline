@@ -9,9 +9,10 @@ class NotificationManager {
     func requestPermission() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
             if granted {
-                print("Notification permission granted")
+                // Permission granted
             } else if let error = error {
-                print("Notification permission error: \(error.localizedDescription)")
+                // Handle error silently or log to analytics
+                _ = error
             }
         }
     }
@@ -26,7 +27,7 @@ class NotificationManager {
         let hour = calendar.component(.hour, from: date)
         
         if hour >= 21 || hour < 7 {
-            print("Skipping notification during quiet hours: \(date)")
+            // print("Skipping notification during quiet hours: \(date)")
             return
         }
         
@@ -42,9 +43,10 @@ class NotificationManager {
         
         UNUserNotificationCenter.current().add(request) { error in
             if let error = error {
-                print("Error scheduling notification: \(error.localizedDescription)")
+                // print("Error scheduling notification: \(error.localizedDescription)")
+                _ = error
             } else {
-                print("Scheduled: \(title) at \(date)")
+                // print("Scheduled: \(title) at \(date)")
             }
         }
     }
