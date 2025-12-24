@@ -38,6 +38,7 @@ enum NotificationFrequency: String, CaseIterable, Codable {
     case threeHours = "Every 3 Hours"
     case sixHours = "Every 6 Hours"
     case daily = "Once a Day"
+    case never = "Never"
     
     var timeInterval: TimeInterval {
         switch self {
@@ -45,6 +46,7 @@ enum NotificationFrequency: String, CaseIterable, Codable {
         case .threeHours: return 10800
         case .sixHours: return 21600
         case .daily: return 86400
+        case .never: return 0
         }
     }
 }

@@ -13,7 +13,8 @@ class LocationService: NSObject, CLLocationManagerDelegate {
     static let shared = LocationService()
     
     private let locationManager = CLLocationManager()
-    private var continuation: CheckedContinuation<IPLocation?, Never>?
+    private var locationContinuation: CheckedContinuation<IPLocation?, Never>?
+    private var authorizationContinuation: CheckedContinuation<CLAuthorizationStatus, Never>?
     
     private override init() {
         super.init()
@@ -22,21 +23,37 @@ class LocationService: NSObject, CLLocationManagerDelegate {
     }
     
     func fetchLocation() async -> IPLocation? {
-        // Request permission if needed
-        if locationManager.authorizationStatus == .notDetermined {
-            locationManager.requestWhenInUseAuthorization()
+        var currentStatus = locationManager.authorizationStatus
+        
+        // If not determined, request and WAIT for authorization response
+        if currentStatus == .notDetermined {
+            // Resume any existing auth continuation to prevent leak
+            if let existingContinuation = authorizationContinuation {
+                existingContinuation.resume(returning: currentStatus)
+                authorizationContinuation = nil
+            }
+            
+            currentStatus = await withCheckedContinuation { continuation in
+                self.authorizationContinuation = continuation
+                locationManager.requestWhenInUseAuthorization()
+            }
         }
         
-        // Check if we can use location
-        guard locationManager.authorizationStatus == .authorizedWhenInUse || 
-              locationManager.authorizationStatus == .authorizedAlways else {
-            // print("Location permission not granted")
+        // Check if we can use location AFTER authorization is resolved
+        guard currentStatus == .authorizedWhenInUse || currentStatus == .authorizedAlways else {
+            // User denied or restricted - return nil
             return nil
+        }
+        
+        // Resume any existing location continuation to prevent leak
+        if let existingContinuation = locationContinuation {
+            existingContinuation.resume(returning: nil)
+            locationContinuation = nil
         }
         
         // Wrap the delegate callback in an async function
         return await withCheckedContinuation { continuation in
-            self.continuation = continuation
+            self.locationContinuation = continuation
             locationManager.requestLocation()
         }
     }
@@ -45,8 +62,8 @@ class LocationService: NSObject, CLLocationManagerDelegate {
     
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let location = locations.first else {
-            continuation?.resume(returning: nil)
-            continuation = nil
+            locationContinuation?.resume(returning: nil)
+            locationContinuation = nil
             return
         }
         
@@ -58,18 +75,22 @@ class LocationService: NSObject, CLLocationManagerDelegate {
             country_name: ""
         )
         
-        self.continuation?.resume(returning: ipLocation)
-        self.continuation = nil
+        self.locationContinuation?.resume(returning: ipLocation)
+        self.locationContinuation = nil
     }
     
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         // print("Location Manager Error: \(error)")
-        continuation?.resume(returning: nil)
-        continuation = nil
+        locationContinuation?.resume(returning: nil)
+        locationContinuation = nil
     }
     
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        // If permission just changed to authorized, we could trigger a refresh, 
-        // but for now we rely on the next fetch call.
+        // Resume the authorization continuation if waiting
+        let status = manager.authorizationStatus
+        if status != .notDetermined {
+            authorizationContinuation?.resume(returning: status)
+            authorizationContinuation = nil
+        }
     }
 }

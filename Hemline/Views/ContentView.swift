@@ -102,7 +102,11 @@ struct ContentView: View {
                     
                     if !user.hasCompletedOnboarding {
                         OnboardingView()
-                    } else if brain.isLoading && brain.currentWeather == nil {
+                    } else if brain.isLoading && (brain.currentWeather == nil || isUsingDefaultLocation) {
+                        // Show loading if: loading AND (no weather OR still using NYC defaults)
+                        LoadingView()
+                    } else if isUsingDefaultLocation && brain.currentWeather == nil {
+                        // Still waiting for location - show loading
                         LoadingView()
                     } else {
                         GeometryReader { geometry in
@@ -197,8 +201,8 @@ struct ContentView: View {
                         }
                         .task {
                             // Fetch data when this view appears, ONLY if subscribed AND we don't have data yet
-                            // Brain handles cache logic (1 hour check), so we can safely call this every time
-                            if storeKit.isSubscribed && brain.currentWeather == nil {
+                            // Guard against duplicate calls if already loading
+                            if storeKit.isSubscribed && brain.currentWeather == nil && !brain.isLoading {
                                 await brain.refreshData()
                             }
                             
@@ -214,15 +218,18 @@ struct ContentView: View {
                     }
                 }
                 .onChange(of: user.hasCompletedOnboarding) { _, completed in
-                    if completed && storeKit.isSubscribed {
-                        Task { await brain.refreshData() }
+                    // Only trigger if not already loading
+                    if completed && storeKit.isSubscribed && !brain.isLoading {
+                        Task { await brain.refreshData(forceRefresh: true) }
                     }
                 }
                 .onChange(of: storeKit.isSubscribed) { _, isSubscribed in
-                    if isSubscribed && user.hasCompletedOnboarding {
-                        Task { await brain.refreshData() }
+                    // Only trigger if not already loading
+                    if isSubscribed && user.hasCompletedOnboarding && !brain.isLoading {
+                        Task { await brain.refreshData(forceRefresh: true) }
                     }
                 }
+
                 .onChange(of: user.unit) { _, newUnit in
                     brain.convertUnits(to: newUnit)
                 }
@@ -250,6 +257,11 @@ struct ContentView: View {
         case 17..<22: return "Good Evening,"
         default: return "Good Night,"
         }
+    }
+    
+    /// Returns true if user location is still the default NYC coordinates
+    var isUsingDefaultLocation: Bool {
+        abs(user.lastLatitude - 40.7128) < 0.01 && abs(user.lastLongitude - (-74.0060)) < 0.01
     }
     
     func playSound() {

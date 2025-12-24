@@ -17,7 +17,7 @@ class OpenAIService {
         let task = Task { () -> HemlineAdvice? in
             let dateFormatter = DateFormatter()
             dateFormatter.dateStyle = .medium
-            let dateString = dateFormatter.string(from: Date())
+            _ = dateFormatter.string(from: Date())
             
             // Dynamic Personas to keep it fresh
             let personas = [

@@ -31,27 +31,42 @@ class HemlineBrain: ObservableObject {
     // MARK: - Data Fetching
     
     func refreshData(forceRefresh: Bool = false, forceAdvice: Bool = false) async {
-        // Generate a unique ID for this request
+        // Generate a unique ID for this request (cancels any in-flight requests results)
         let requestID = UUID()
         self.currentRequestID = requestID
         
         var shouldRefreshWeather = forceRefresh
         var shouldRefreshAdvice = forceRefresh || forceAdvice
         
-        // 1. Check Location Change (Always check IP location first)
+        // Track location locally - don't rely on async user storage updates
+        var lat = user.lastLatitude
+        var lon = user.lastLongitude
+        var cityName = user.lastCity
+        var countryName = user.lastCountry
+        
+        // 1. Check Location Change (Always check location first)
         if let location = await locationService.fetchLocation() {
             // Guard: If request ID changed during await, abort
             if self.currentRequestID != requestID { return }
             
-            let distance = calculateDistance(lat1: user.lastLatitude, lon1: user.lastLongitude, lat2: location.latitude, lon2: location.longitude)
+            let distance = calculateDistance(lat1: lat, lon1: lon, lat2: location.latitude, lon2: location.longitude)
             
-            // Check if location changed significantly (> 1000m)
-            if distance > 1000 {
-                // print("📍 Location Changed: \(user.lastCity) -> \(location.city) (Distance: \(Int(distance))m)")
+            // Check if still using default NYC coordinates (with tolerance for floating point)
+            // Don't check city name - API returns "New York County" which doesn't match "New York" default
+            let isUsingDefaults = abs(lat - 40.7128) < 0.01 && abs(lon - (-74.0060)) < 0.01
+            
+            // Update location if: forceRefresh, using defaults, OR location changed significantly (> 1000m)
+            if forceRefresh || isUsingDefaults || distance > 1000 {
+                // print("📍 Location Changed: \(cityName) -> \(location.city) (Distance: \(Int(distance))m)")
                 shouldRefreshWeather = true // Force refresh if location changed
                 shouldRefreshAdvice = true
                 
-                // Update User Location
+                // Store new coordinates locally for immediate use
+                lat = location.latitude
+                lon = location.longitude
+                cityName = location.city
+                
+                // Also update user storage (async is fine, just for persistence)
                 DispatchQueue.main.async {
                     if self.currentRequestID == requestID {
                         self.user.lastLatitude = location.latitude
@@ -102,9 +117,7 @@ class HemlineBrain: ObservableObject {
             }
         }
         
-        // 4. Use Stored Location (Updated above if changed)
-        let lat = user.lastLatitude
-        let lon = user.lastLongitude
+        // 4. lat, lon, cityName, countryName are now local variables with correct values
         
         do {
             var weather = currentWeather
@@ -121,6 +134,11 @@ class HemlineBrain: ObservableObject {
                     
                     // Fetch City Name (Reverse Geo) from Weather API
                     if let locationData = await weatherService.fetchCityName(lat: lat, lon: lon) {
+                        // Store locally for immediate use
+                        cityName = locationData.city
+                        countryName = locationData.country
+                        
+                        // Also update user storage (async is fine here, just for persistence)
                         DispatchQueue.main.async {
                             if self.currentRequestID == requestID {
                                 self.user.lastCity = locationData.city
@@ -146,8 +164,8 @@ class HemlineBrain: ObservableObject {
                     weatherDescription: validWeather.current.weather.first?.description ?? "unknown",
                     temp: validWeather.current.temp,
                     feelsLike: validWeather.current.feels_like,
-                    city: user.lastCity,
-                    country: user.lastCountry,
+                    city: cityName,
+                    country: countryName,
                     humidity: validWeather.current.humidity,
                     windSpeed: validWeather.current.wind_speed,
                     userSex: user.sex,
@@ -284,6 +302,11 @@ class HemlineBrain: ObservableObject {
     private func analyzeAndSchedule(weather: WeatherResponse) async {
         notificationManager.clearAllPending()
         
+        if user.notificationFrequency == .never {
+             // print("🔕 Notifications disabled by user")
+            return
+        }
+        
         let calendar = Calendar.current
         let now = Date()
         
@@ -291,9 +314,6 @@ class HemlineBrain: ObservableObject {
         var scheduleDates: [Date] = []
         let startOfDay = calendar.startOfDay(for: now)
         var nextTime = startOfDay.addingTimeInterval(user.notificationStartTime)
-        
-        // If start time is in the past for today, start from tomorrow? 
-        // Or if frequency is high (e.g. hourly), find the next slot today.
         
         // Let's generate slots for today and tomorrow to be safe
         let endOfTomorrow = calendar.date(byAdding: .day, value: 2, to: startOfDay)!
@@ -304,37 +324,31 @@ class HemlineBrain: ObservableObject {
             }
             nextTime.addTimeInterval(user.notificationFrequency.timeInterval)
             
-            // Limit to 4 notifications per day to avoid spamming/limits if frequency is high (like 1 min)
-            // For 1 min dev mode, we might want to allow more, but for safety let's cap the list size
-            if scheduleDates.count >= 10 { break }
+            // Limit to 4 notifications per day to avoid spamming
+            if scheduleDates.count >= 4 { break }
         }
         
         for targetDate in scheduleDates {
             // Find relevant hourly forecast for this time
             if let hourlyData = weather.hourly.first(where: { abs($0.dt - targetDate.timeIntervalSince1970) < 1800 }) {
                 
-                // Generate Content
-                let advice = await openAIService.getWittyAdvice(
-                    weatherDescription: hourlyData.weather.first?.description ?? "unknown",
-                    temp: hourlyData.temp,
-                    feelsLike: hourlyData.feels_like,
-                    city: user.lastCity,
-                    country: user.lastCountry,
-                    humidity: hourlyData.humidity,
-                    windSpeed: hourlyData.wind_speed,
-                    userSex: user.sex,
-                    hairType: user.hairType,
-                    unit: user.unit.symbol,
-                    age: user.age
-                )
+                // Generate notification content from weather data (no OpenAI call - too expensive)
+                let condition = hourlyData.weather.first?.description ?? "weather"
+                let temp = Int(hourlyData.temp)
+                let humidity = hourlyData.humidity
                 
-                if let advice = advice {
-                    notificationManager.scheduleNotification(
-                        title: "Hemline Advice",
-                        body: advice.outfit_advice,
-                        date: targetDate
-                    )
+                var body = "It's \(temp)\(user.unit.symbol) with \(condition)."
+                if humidity > 70 {
+                    body += " High humidity (\(humidity)%) – frizz alert! 💇‍♀️"
+                } else if hourlyData.wind_speed > 15 {
+                    body += " Windy conditions – secure your look! 💨"
                 }
+                
+                notificationManager.scheduleNotification(
+                    title: "Hemline Weather Check",
+                    body: body,
+                    date: targetDate
+                )
             }
         }
     }

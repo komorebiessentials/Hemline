@@ -6,11 +6,12 @@ class NotificationManager {
     
     private init() {}
     
-    func requestPermission() {
+    func requestPermission(completion: @escaping (Bool) -> Void = { _ in }) {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
-            if granted {
-                // Permission granted
-            } else if let error = error {
+            DispatchQueue.main.async {
+                completion(granted)
+            }
+            if let error = error {
                 // Handle error silently or log to analytics
                 _ = error
             }
@@ -24,12 +25,8 @@ class NotificationManager {
     func scheduleNotification(title: String, body: String, date: Date) {
         // Quiet Hours Check: 9:00 PM (21:00) to 7:00 AM (07:00)
         let calendar = Calendar.current
-        let hour = calendar.component(.hour, from: date)
-        
-        if hour >= 21 || hour < 7 {
-            // print("Skipping notification during quiet hours: \(date)")
-            return
-        }
+        // Quiet Hours removed as per user request
+
         
         let content = UNMutableNotificationContent()
         content.title = title

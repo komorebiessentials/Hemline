@@ -190,9 +190,18 @@ struct PaywallView: View {
                     )
             }
             
-            Text("Recurring billing. Cancel anytime.")
-                .font(.caption2)
-                .foregroundColor(.white.opacity(0.7))
+            // Explicitly state what happens after the trial
+            if let product = selectedProduct {
+                Text(trialTermsString(for: product))
+                    .font(.caption2)
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(.white.opacity(0.9)) // INCREASED OPACITY
+                    .padding(.horizontal)
+            } else {
+                Text("Recurring billing. Cancel anytime.")
+                    .font(.caption2)
+                    .foregroundColor(.white.opacity(0.9)) 
+            }
         }
     }
     
@@ -203,16 +212,25 @@ struct PaywallView: View {
             }
             .font(.caption2)
             .fontWeight(.medium)
-            .foregroundColor(.white.opacity(0.9))
+            .foregroundColor(.white.opacity(1.0)) // INCREASED OPACITY
             
             HStack(spacing: 15) {
-                Link("Terms", destination: URL(string: "https://komorebiessentials.github.io/Hemline_Terms/terms.html")!)
-                Link("Privacy", destination: URL(string: "https://komorebiessentials.github.io/Hemline_Terms/privacy.html")!)
+                Link("Terms of Use", destination: URL(string: "https://komorebiessentials.github.io/Hemline_Terms/terms.html")!)
+                Link("Privacy Policy", destination: URL(string: "https://komorebiessentials.github.io/Hemline_Terms/privacy.html")!)
             }
             .font(.caption2)
-            .foregroundColor(.white.opacity(0.6))
+            .foregroundColor(.white.opacity(0.9)) // INCREASED OPACITY & BOLDER TEXT
+            .fontWeight(.medium)
         }
     }
+
+    // Helper to generate the compliant string
+    private func trialTermsString(for product: Product) -> String {
+        let price = product.displayPrice
+        let period = product.subscriptionDurationString // e.g., "/ year"
+        return "7-day free trial, then \(price)\(period). Recurring billing. Cancel anytime."
+    }
+
 }
 
 struct BenefitRow: View {
@@ -259,8 +277,8 @@ struct PlanCard: View {
                 }
                 .padding(.trailing, 6)
                 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(periodString(for: product))
+                    VStack(alignment: .leading, spacing: 2) {
+                    Text(product.subscriptionPeriodString)
                         .font(.system(size: 16, weight: .bold))
                         .foregroundColor(.white)
                     
@@ -283,7 +301,7 @@ struct PlanCard: View {
                         .font(.system(size: 18, weight: .bold))
                         .foregroundColor(.white)
                     
-                    Text(durationString(for: product))
+                    Text(product.subscriptionDurationString)
                         .font(.caption2)
                         .foregroundColor(.white.opacity(0.7))
                 }
@@ -330,23 +348,27 @@ struct PlanCard: View {
         return "SAVE \(Int(percentage))%"
     }
     
-    func periodString(for product: Product) -> String {
-        guard let period = product.subscription?.subscriptionPeriod else { return product.displayName }
+}
+
+fileprivate extension Product {
+    var subscriptionPeriodString: String {
+        guard let period = self.subscription?.subscriptionPeriod else { return self.displayName }
         switch period.unit {
         case .month: return "Monthly"
         case .year: return "Yearly"
-        default: return product.displayName
+        default: return self.displayName
         }
     }
     
-    func durationString(for product: Product) -> String {
-        guard let period = product.subscription?.subscriptionPeriod else { return "" }
+    var subscriptionDurationString: String {
+        guard let period = self.subscription?.subscriptionPeriod else { return "" }
         switch period.unit {
         case .month: return "/ month"
         case .year: return "/ year"
         default: return ""
         }
     }
+
 }
 
 // MARK: - Animated Logo

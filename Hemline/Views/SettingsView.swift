@@ -7,6 +7,7 @@ struct SettingsView: View {
     @State private var initialSex: UserSex = .female
     @State private var initialHairType: HairType = .wavy
     @State private var initialAge: Int = 25
+    @State private var initialNotificationFrequency: NotificationFrequency = .threeHours
     
     var body: some View {
         NavigationView {
@@ -128,14 +129,21 @@ struct SettingsView: View {
 
                     }
                     .padding(.vertical)
+                    
+                    // Removed Debug / Test Section (Inside ScrollView)
                 }
             }
             .navigationTitle("Settings")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
+                        // Request Permission if frequency is not .never
+                        if user.notificationFrequency != .never {
+                            NotificationManager.shared.requestPermission()
+                        }
+                        
                         // Check if sensitive settings changed
-                        if user.sex != initialSex || user.hairType != initialHairType || user.age != initialAge {
+                        if user.sex != initialSex || user.hairType != initialHairType || user.age != initialAge || user.notificationFrequency != initialNotificationFrequency {
                             Task { await HemlineBrain.shared.refreshData(forceAdvice: true) }
                         }
                         presentationMode.wrappedValue.dismiss()
@@ -143,11 +151,11 @@ struct SettingsView: View {
                     .foregroundColor(.primary)
                 }
             }
-            .toolbarBackground(.hidden, for: .navigationBar)
             .onAppear {
                 initialSex = user.sex
                 initialHairType = user.hairType
                 initialAge = user.age
+                initialNotificationFrequency = user.notificationFrequency // Capture initial frequency
             }
         }
     }

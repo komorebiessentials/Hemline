@@ -232,7 +232,56 @@ struct OnboardingView: View {
             }
             .tag(2)
             
-            // Screen 4: Permissions
+            // Screen 4: Location Permission
+            ZStack {
+                LinearGradient(
+                    colors: [Color.orange.opacity(0.3), Color.blue.opacity(0.3)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .ignoresSafeArea()
+                
+                VStack(spacing: 20) {
+                    Spacer()
+                    
+                    Image(systemName: "location.fill")
+                        .font(.system(size: 60))
+                        .foregroundColor(.black)
+                        .padding(.bottom, 10)
+                    
+                    Text("Your Local Forecast")
+                        .font(.custom("PlayfairDisplay-Bold", size: 30))
+                    
+                    Text("We need your location to give you personalized weather-based outfit advice.")
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(.secondary)
+                        .padding(.horizontal, 40)
+                    
+                    Spacer()
+                    
+                    Button("Enable Location") {
+                        Task {
+                            // Request location permission and wait for response
+                            _ = await LocationService.shared.fetchLocation()
+                            // Move to next screen regardless of result
+                            await MainActor.run {
+                                withAnimation { selectedTab = 4 }
+                            }
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.black)
+                    
+                    Button("Skip for Now") {
+                        withAnimation { selectedTab = 4 }
+                    }
+                    .foregroundColor(.gray)
+                    .padding(.bottom, 50)
+                }
+            }
+            .tag(3)
+            
+            // Screen 5: Notifications
             VStack(spacing: 20) {
                 Text("Stay Flawless")
                     .font(.custom("PlayfairDisplay-Bold", size: 30))
@@ -241,8 +290,10 @@ struct OnboardingView: View {
                     .padding()
                 
                 Button("Enable Notifications") {
-                    NotificationManager.shared.requestPermission()
-                    user.hasCompletedOnboarding = true
+                    NotificationManager.shared.requestPermission { _ in
+                        // Proceed after user makes a choice (granted or denied)
+                        user.hasCompletedOnboarding = true
+                    }
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.black)
@@ -252,7 +303,7 @@ struct OnboardingView: View {
                 }
                 .foregroundColor(.gray)
             }
-            .tag(3)
+            .tag(4)
         }
         .tabViewStyle(.page)
         .indexViewStyle(.page(backgroundDisplayMode: .always))
