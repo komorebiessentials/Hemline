@@ -170,6 +170,12 @@ struct ContentView: View {
                                             }
                                         )
                                         
+                                        // Morning Ritual Card
+                                        if brain.currentAdvice != nil {
+                                            MorningRitualCard(advice: brain.currentAdvice)
+                                                .padding(.top, 8)
+                                        }
+                                        
                                         Spacer()
                                         
                                         HourlyForecastView(hourly: weather.hourly)

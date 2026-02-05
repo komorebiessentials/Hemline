@@ -42,8 +42,8 @@ struct HourlyAdviceSheet: View {
                         
                         // Advice Section
                         VStack(alignment: .leading, spacing: 20) {
-                            AdviceSection(title: "Hair", content: advice.hair_advice, reasoning: advice.hair_reasoning)
                             AdviceSection(title: "Outfit", content: advice.outfit_advice, reasoning: advice.outfit_reasoning)
+                            AdviceSection(title: "Hair", content: advice.hair_advice, reasoning: advice.hair_reasoning)
                             
                             if let proTip = advice.pro_tip {
                                 HStack(spacing: 12) {

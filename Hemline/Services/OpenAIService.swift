@@ -62,12 +62,14 @@ class OpenAIService {
             RETURN JSON:
             {
               "hair_advice": "Specific product (e.g., 'argan oil', 'texture spray') or style (e.g., 'sleek bun', 'messy waves') recommendation. Max 30 words.",
-              "outfit_advice": "Specific fabrics (e.g., 'silk', 'chunky knit') or layering tips. Max 100 words.",
+              "outfit_advice": "Specific fabrics, COLORS, and pieces (e.g., 'cream silk blouse + camel trench + black ankle boots'). Be color-specific. Max 130 words.",
               "hair_reasoning": "Why this works for the current humidity/wind/temp. Max 70 words.",
               "outfit_reasoning": "Why this works for the current temps/conditions. Max 40 words.",
               "pro_tip": "One short, punchy command (e.g. 'Pack a mini hairspray'). Max 15 words.",
               "mood": "One of ['windy', 'rain', 'heat', 'cold', 'perfect', 'humid'] based on the data.",
-              "compliment": "A highly specific, empowering noun/title for them (e.g. 'Thunder Queen', 'Humidity Warrior', 'Chic Icon'). Max 3 words."
+              "compliment": "A highly specific, empowering noun/title for them (e.g. 'Thunder Queen', 'Humidity Warrior', 'Chic Icon'). Max 3 words.",
+              "daily_affirmation": "An inspiring, personalized affirmation for the day based on the weather mood and user profile. Make it feel magical and empowering. Max 25 words.",
+              "one_thing_today": "One simple, actionable micro-task they can do today (e.g., 'Text someone you miss', 'Try a new coffee spot'). Weather-aware if relevant. Max 20 words."
             }
             
             TONE RULES:
@@ -86,7 +88,7 @@ class OpenAIService {
             let body: [String: Any] = [
                 "model": "gpt-4o-mini",
                 "messages": messages,
-                "max_tokens": 400,
+                "max_tokens": 500,
                 "temperature": 1.0,
                 "response_format": ["type": "json_object"]
             ]

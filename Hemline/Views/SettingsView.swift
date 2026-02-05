@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var initialHairType: HairType = .wavy
     @State private var initialAge: Int = 25
     @State private var initialNotificationFrequency: NotificationFrequency = .threeHours
+    @State private var initialNotificationStartTime: Double = 28800
     
     var body: some View {
         NavigationView {
@@ -142,10 +143,23 @@ struct SettingsView: View {
                             NotificationManager.shared.requestPermission()
                         }
                         
-                        // Check if sensitive settings changed
-                        if user.sex != initialSex || user.hairType != initialHairType || user.age != initialAge || user.notificationFrequency != initialNotificationFrequency {
+                        // Check if notification settings changed - need to reschedule
+                        let notificationSettingsChanged = user.notificationFrequency != initialNotificationFrequency || 
+                                                          user.notificationStartTime != initialNotificationStartTime
+                        
+                        // Check if advice-related settings changed
+                        let adviceSettingsChanged = user.sex != initialSex || 
+                                                    user.hairType != initialHairType || 
+                                                    user.age != initialAge
+                        
+                        if adviceSettingsChanged {
+                            // Need new AI advice
                             Task { await HemlineBrain.shared.refreshData(forceAdvice: true) }
+                        } else if notificationSettingsChanged {
+                            // Only need to reschedule notifications (triggers analyzeAndSchedule)
+                            Task { await HemlineBrain.shared.refreshData(forceRefresh: true) }
                         }
+                        
                         presentationMode.wrappedValue.dismiss()
                     }
                     .foregroundColor(.primary)
@@ -155,7 +169,8 @@ struct SettingsView: View {
                 initialSex = user.sex
                 initialHairType = user.hairType
                 initialAge = user.age
-                initialNotificationFrequency = user.notificationFrequency // Capture initial frequency
+                initialNotificationFrequency = user.notificationFrequency
+                initialNotificationStartTime = user.notificationStartTime
             }
         }
     }
