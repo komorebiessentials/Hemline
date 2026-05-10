@@ -1,7 +1,6 @@
 import Foundation
 
 class OpenAIService {
-    // Keys are now in Secrets.swift
     private let apiKey = Secrets.openAIAPIKey
     private let endpoint = "https://api.openai.com/v1/chat/completions"
     
@@ -104,9 +103,11 @@ class OpenAIService {
                 let requestData = try JSONSerialization.data(withJSONObject: body)
                 request.httpBody = requestData
                 
+                #if DEBUG
                 if let requestString = String(data: requestData, encoding: .utf8) {
                     print("🤖 [OpenAIService] Request: \(requestString)")
                 }
+                #endif
                 
                 // Check for cancellation
                 if Task.isCancelled { return nil }
@@ -121,9 +122,11 @@ class OpenAIService {
                 // Check for cancellation again after network call
                 if Task.isCancelled { return nil }
                 
+                #if DEBUG
                 if let responseString = String(data: data, encoding: .utf8) {
                     print("🤖 [OpenAIService] Response: \(responseString)")
                 }
+                #endif
                 
                 if let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                    let choices = json["choices"] as? [[String: Any]],

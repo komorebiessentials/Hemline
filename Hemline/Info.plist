@@ -7,11 +7,10 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
-		<string>processing</string>
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>com.hemline.app.refresh</string>
+		<string>com.pixelsbysaurav.Hemline.refresh</string>
 	</array>
 </dict>
 </plist>

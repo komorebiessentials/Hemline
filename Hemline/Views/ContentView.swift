@@ -272,7 +272,9 @@ struct ContentView: View {
     
     func playSound() {
         guard let url = Bundle.main.url(forResource: "splash_sound", withExtension: "mp3") else {
+            #if DEBUG
             print("Sound file not found")
+            #endif
             return
         }
         
@@ -280,7 +282,9 @@ struct ContentView: View {
             audioPlayer = try AVAudioPlayer(contentsOf: url)
             audioPlayer?.play()
         } catch {
+            #if DEBUG
             print("Error playing sound: \(error.localizedDescription)")
+            #endif
         }
     }
 }

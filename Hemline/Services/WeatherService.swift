@@ -1,7 +1,6 @@
 import Foundation
 
 class WeatherService {
-    // Keys are now in Secrets.swift
     private let apiKey = Secrets.openWeatherAPIKey
     private let baseURL = "https://api.openweathermap.org/data/3.0/onecall"
     

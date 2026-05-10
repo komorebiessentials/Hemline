@@ -5,7 +5,7 @@ import BackgroundTasks
 @main
 struct HemlineApp: App {
     @Environment(\.scenePhase) var scenePhase
-    static let backgroundTaskID = "com.hemline.app.refresh"
+    static let backgroundTaskID = AppIdentifiers.backgroundRefreshTask
     
     init() {
         // RevenueCat Configuration
@@ -13,7 +13,11 @@ struct HemlineApp: App {
         
         // Register Background Task
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.backgroundTaskID, using: nil) { task in
-            Self.handleAppRefresh(task: task as! BGAppRefreshTask)
+            guard let appRefreshTask = task as? BGAppRefreshTask else {
+                task.setTaskCompleted(success: false)
+                return
+            }
+            Self.handleAppRefresh(task: appRefreshTask)
         }
     }
     
@@ -23,7 +27,11 @@ struct HemlineApp: App {
                 .preferredColorScheme(.light)
         }
         .onChange(of: scenePhase) { _, newPhase in
-            if newPhase == .background {
+            if newPhase == .active {
+                Task {
+                    await StoreKitManager.shared.updateSubscriptionStatus()
+                }
+            } else if newPhase == .background {
                 Self.scheduleAppRefresh()
             }
         }

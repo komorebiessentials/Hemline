@@ -69,15 +69,8 @@ class StoreKitManager: ObservableObject {
     private func handle(transactionVerification result: VerificationResult<Transaction>) async {
         switch result {
         case .verified(let transaction):
-            // Check if the transaction is valid and not revoked
-            if transaction.revocationDate == nil {
-                self.isSubscribed = true
-            } else {
-                self.isSubscribed = false
-            }
-            
-            // Always finish the transaction
             await transaction.finish()
+            await updateSubscriptionStatus()
             
         case .unverified:
             // Transaction failed verification
@@ -92,7 +85,9 @@ class StoreKitManager: ObservableObject {
         for await result in Transaction.currentEntitlements {
             if case .verified(let transaction) = result {
                 // Check if it's one of our subscription products and not revoked
-                if productDict.keys.contains(transaction.productID) && transaction.revocationDate == nil {
+                if productDict.keys.contains(transaction.productID) &&
+                    transaction.revocationDate == nil &&
+                    transaction.expirationDate.map({ $0 > Date() }) != false {
                     hasActiveSubscription = true
                 }
             }

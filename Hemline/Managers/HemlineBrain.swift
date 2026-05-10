@@ -88,7 +88,9 @@ class HemlineBrain: ObservableObject {
             let timeSinceUpdate = Date().timeIntervalSince1970 - lastUpdate
             if timeSinceUpdate < 3600 {
                 // Weather is fresh
+                #if DEBUG
                 print("Using cached weather (age: \(Int(timeSinceUpdate))s)")
+                #endif
             } else {
                 // Weather is stale
                 shouldRefreshWeather = true
@@ -106,7 +108,9 @@ class HemlineBrain: ObservableObject {
         }
         
         if !shouldRefreshWeather && !shouldRefreshAdvice {
+            #if DEBUG
             print("All data fresh. Skipping update.")
+            #endif
             return
         }
 
@@ -202,7 +206,9 @@ class HemlineBrain: ObservableObject {
                 if self.currentRequestID == requestID {
                     // Ignore cancellation errors
                     if (error as? URLError)?.code == .cancelled || error is CancellationError {
+                        #if DEBUG
                         print("task cancelled")
+                        #endif
                         return
                     }
                     
@@ -290,7 +296,7 @@ class HemlineBrain: ObservableObject {
         else if icon.contains("13") { sfSymbol = "snow" }
         else { sfSymbol = "cloud.fog.fill" }
         
-        let userDefaults = UserDefaults(suiteName: "group.com.hemline.app")
+        let userDefaults = UserDefaults(suiteName: AppIdentifiers.appGroup)
         userDefaults?.set(status, forKey: "frizzStatus")
         userDefaults?.set(sfSymbol, forKey: "weatherIcon")
         
@@ -307,41 +313,50 @@ class HemlineBrain: ObservableObject {
             return
         }
         
+        guard await notificationManager.canScheduleNotifications() else {
+            return
+        }
+        
         let calendar = Calendar.current
         let now = Date()
         
         // Calculate schedule based on user settings
         var scheduleDates: [Date] = []
         let startOfDay = calendar.startOfDay(for: now)
-        var nextTime = startOfDay.addingTimeInterval(user.notificationStartTime)
         
-        // Let's generate slots for today and tomorrow to be safe
-        let endOfTomorrow = calendar.date(byAdding: .day, value: 2, to: startOfDay)!
-        
-        while nextTime < endOfTomorrow {
-            if nextTime > now {
-                scheduleDates.append(nextTime)
-            }
-            nextTime.addTimeInterval(user.notificationFrequency.timeInterval)
+        // Generate slots for today and tomorrow, capped at 4 per day.
+        for dayOffset in 0..<2 {
+            let dayStart = calendar.date(byAdding: .day, value: dayOffset, to: startOfDay)!
+            let nextDayStart = calendar.date(byAdding: .day, value: 1, to: dayStart)!
+            var nextTime = dayStart.addingTimeInterval(user.notificationStartTime)
+            var notificationsForDay = 0
             
-            // Limit to 4 notifications per day to avoid spamming
-            if scheduleDates.count >= 4 { break }
+            while nextTime < nextDayStart && notificationsForDay < 4 {
+                if nextTime > now {
+                    scheduleDates.append(nextTime)
+                    notificationsForDay += 1
+                }
+                nextTime.addTimeInterval(user.notificationFrequency.timeInterval)
+            }
         }
         
         for targetDate in scheduleDates {
             // Find relevant hourly forecast for this time
-            if let hourlyData = weather.hourly.first(where: { abs($0.dt - targetDate.timeIntervalSince1970) < 1800 }) {
+            if let hourlyData = weather.hourly.min(by: {
+                abs($0.dt - targetDate.timeIntervalSince1970) < abs($1.dt - targetDate.timeIntervalSince1970)
+            }) {
                 
                 // Generate notification content from weather data (no OpenAI call - too expensive)
                 let condition = hourlyData.weather.first?.description ?? "weather"
                 let temp = Int(hourlyData.temp)
                 let humidity = hourlyData.humidity
+                let windyThreshold = user.unit == .celsius ? 6.7 : 15.0
                 
                 var body = "It's \(temp)\(user.unit.symbol) with \(condition)."
                 if humidity > 70 {
-                    body += " High humidity (\(humidity)%) – frizz alert! 💇‍♀️"
-                } else if hourlyData.wind_speed > 15 {
-                    body += " Windy conditions – secure your look! 💨"
+                    body += " High humidity (\(humidity)%) - frizz alert!"
+                } else if hourlyData.wind_speed > windyThreshold {
+                    body += " Windy conditions - secure your look!"
                 }
                 
                 notificationManager.scheduleNotification(

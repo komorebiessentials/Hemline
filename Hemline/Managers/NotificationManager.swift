@@ -22,11 +22,13 @@ class NotificationManager {
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
     }
     
+    func canScheduleNotifications() async -> Bool {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        return settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
+    }
+    
     func scheduleNotification(title: String, body: String, date: Date) {
-        // Quiet Hours Check: 9:00 PM (21:00) to 7:00 AM (07:00)
         let calendar = Calendar.current
-        // Quiet Hours removed as per user request
-
         
         let content = UNMutableNotificationContent()
         content.title = title

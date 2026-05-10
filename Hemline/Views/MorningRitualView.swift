@@ -309,6 +309,7 @@ struct MoodEditSheet: View {
     }
 }
 
+#if DEBUG
 #Preview {
     ZStack {
         LinearGradient(
@@ -333,3 +334,4 @@ struct MoodEditSheet: View {
         }
     }
 }
+#endif

@@ -13,7 +13,7 @@ struct Provider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> ()) {
         // Fetch data from App Group
-        let userDefaults = UserDefaults(suiteName: "group.com.hemline.app")
+        let userDefaults = UserDefaults(suiteName: AppIdentifiers.appGroup)
         let status = userDefaults?.string(forKey: "frizzStatus") ?? "Unknown"
         let icon = userDefaults?.string(forKey: "weatherIcon") ?? "questionmark"
         
